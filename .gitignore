@@ -1,0 +1,22 @@
+# data and outputs
+data/
+figures/
+products/*
+!products/.gitkeep
+*.fits
+*.fits.gz
+config/paths.yaml
+
+# python
+__pycache__/
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# os
+.DS_Store
+
+# per-galaxy outputs
+galaxies/*/figures/
+galaxies/*/fits/

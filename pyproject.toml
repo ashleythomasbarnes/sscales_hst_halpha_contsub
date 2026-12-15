@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "halpha_contsub"
+version = "0.0.1"
+description = "MUSE-anchored continuum subtraction of HST Halpha imaging for the sSCALES galaxies"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "scipy",
+    "astropy",
+    "matplotlib",
+    "pyyaml",
+    "reproject",
+    "radio-beam",
+    "synphot",
+    "extinction",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "jupyter", "ipykernel"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

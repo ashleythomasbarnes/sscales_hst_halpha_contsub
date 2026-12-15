@@ -1,0 +1,18 @@
+# Copy to config/paths.yaml (git-ignored) and edit for this machine.
+# Per-galaxy files are relative to <data_root>/<galaxy dir>/ (hst/, muse/ subfolders).
+data_root: /path/to/Data/Extragalactic
+
+# Shared inputs (filter curves, sample table) used by the PHANGS pipeline.
+hst_filters: /path/to/data_misc/hst_filters
+# Existing PHANGS-HST Halpha pipeline (Chandar+25): reference for regression checks only.
+phangs_pipeline: ~/Library/CloudStorage/Dropbox/GitHub/PHANGS/reduction_phangs_hst/hstha_pipeline/modules
+
+ngc0253:
+  dir: ngc253
+  hst:
+    narrow: null      # e.g. hst/ngc253_<inst>_<filt>_exp_drc_sci.fits
+    broad1: null      # blue continuum (F555W or substitute)
+    broad2: null      # red continuum (F814W or substitute)
+  muse:
+    maps: muse/NGC0253_MAPS_Ha.fits   # Halpha only, not the full DAP MAPS
+    cube: null                         # needed for synthetic HST-filter images

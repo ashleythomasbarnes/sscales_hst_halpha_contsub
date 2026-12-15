@@ -1,0 +1,7 @@
+# One entry per sSCALES target. Every value needs a reference; fill in before use.
+# hst_narrow / hst_cont: filter + camera actually available (check MAST; don't assume F658N/F555W/F814W).
+# ebv_sf11: Milky Way E(B-V), Schlafly & Finkbeiner 2011 (as Chandar+25).
+NGC0253: {alias: null, vsys_kms: null, ebv_sf11: null, hst_narrow: null, hst_cont: [null, null], muse_fwhm_arcsec: null, ref: null}
+NGC0300: {alias: null, vsys_kms: null, ebv_sf11: null, hst_narrow: null, hst_cont: [null, null], muse_fwhm_arcsec: null, ref: null}
+NGC5236: {alias: M83,  vsys_kms: null, ebv_sf11: null, hst_narrow: null, hst_cont: [null, null], muse_fwhm_arcsec: null, ref: null}
+NGC7793: {alias: null, vsys_kms: null, ebv_sf11: null, hst_narrow: null, hst_cont: [null, null], muse_fwhm_arcsec: null, ref: null}
