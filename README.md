@@ -23,7 +23,7 @@ for the method and for regression checks.
 ## Layout
 
 ```
-halpha_contsub/
+sscales_hst_halpha_contsub/
 ├── CLAUDE.md               working conventions
 ├── config/
 │   ├── paths.example.yaml  copy to paths.yaml (git-ignored)

@@ -9,7 +9,8 @@ NGC 7793, following Chandar et al. 2025 (PHANGS-HST-Hα).
 
 ## Conventions
 
-- Python ≥3.10. Library code in `src/halpha_contsub/`; scripts in `scripts/` stay thin and call it.
+- Python ≥3.10. Library code in `src/halpha_contsub/` (import name `halpha_contsub`; repo and distribution are
+  `sscales_hst_halpha_contsub`); scripts in `scripts/` stay thin and call it.
 - The pipeline is being **rewritten here** (design still to be planned). The PHANGS pipeline
   (`~/Library/CloudStorage/Dropbox/GitHub/PHANGS/reduction_phangs_hst/hstha_pipeline`, driver
   `modules/contsub_pipeline.py`, example run `run_pipeline/run_pipeline_contsub_withmuse.ipynb`) is context and

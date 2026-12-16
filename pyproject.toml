@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "halpha_contsub"
+name = "sscales_hst_halpha_contsub"
 version = "0.0.1"
 description = "MUSE-anchored continuum subtraction of HST Halpha imaging for the sSCALES galaxies"
 requires-python = ">=3.10"
