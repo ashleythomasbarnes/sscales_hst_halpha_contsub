@@ -8,11 +8,11 @@ version = "0.0.1"
 description = "MUSE-anchored continuum subtraction of HST Halpha imaging for the sSCALES galaxies"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy",
-    "scipy",
-    "astropy",
+    "numpy>=2.0",
+    "scipy>=1.11",
+    "astropy>=6.0",
     "matplotlib",
-    "pyyaml",
+    "pyyaml>=6.0",
     "reproject",
     "radio-beam",
     "synphot",
@@ -24,3 +24,6 @@ dev = ["pytest", "jupyter", "ipykernel"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

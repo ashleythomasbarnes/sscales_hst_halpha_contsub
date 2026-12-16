@@ -1,0 +1,17 @@
+# Python >= 3.10. Install with:  pip install -r requirements.txt
+# (or  pip install -e ".[dev]"  for the same set plus an editable install of halpha_contsub)
+# Versions tested: numpy 2.5.5, scipy 1.18.1, astropy 8.0.3, pyyaml 6.0.4, pytest 9.2.0 (Python 3.12).
+
+# needed now: MUSE synthetic HST images (scripts 00, 01) and tests
+numpy>=2.0          # np.trapezoid
+scipy>=1.11         # scipy.integrate.simpson(x=...) in the PHANGS regression test
+astropy>=6.0
+pyyaml>=6.0
+pytest>=7.0
+
+# needed by later pipeline steps (smoothing, regridding, extinction, PHANGS comparison)
+matplotlib
+reproject
+radio-beam
+synphot
+extinction

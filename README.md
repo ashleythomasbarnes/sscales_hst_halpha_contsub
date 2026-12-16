@@ -43,7 +43,7 @@ sscales_hst_halpha_contsub/
 ## Setup
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt                  # or: pip install -e ".[dev]"
 cp config/paths.example.yaml config/paths.yaml   # then edit
 python -m pytest -q
 ```
