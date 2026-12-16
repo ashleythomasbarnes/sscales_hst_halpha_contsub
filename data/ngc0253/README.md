@@ -16,10 +16,12 @@
 
 ## Run log
 
-- MUSE synthetic HST images (not run yet). On scicomp2, from the repo root (after `pip install -e .`, or with
-  `PYTHONPATH=src`), in tmux or with nohup:
-  `python scripts/00_inspect_muse_cube.py ngc0253` (header check + read speed), then
-  `python scripts/01_muse_synth_hst_images.py ngc0253 --dry-run`, then the same without `--dry-run`
-  (`--readers N` if step 00 shows more readers help; `--resume` after an interruption). On the shared box set
-  `OMP_NUM_THREADS=8` (or similar) so the matrix products do not grab every core. Outputs:
-  `products/muse_synth/ngc0253_muse_<CAMERA>_<FILTER>.fits` in 1e-20 erg/s/cm²/Å/arcsec², with a log.
+- 2026-12-16: MUSE synthetic HST images, `scripts/01_muse_synth_hst_images.py ngc0253 --readers 4` on scicomp2
+  (OMP_NUM_THREADS=8). Cube `.871` DATA, 161.9 GB read in 3.0 min (0.94 GB/s; `00_inspect` gave 1.30 GB/s for
+  4 readers alone), 30 slabs of 129 slices, peak ~30 GB. 16 filters written to
+  `products/muse_synth/ngc0253_muse_<CAMERA>_<FILTER>.fits` (1e-20 erg/s/cm²/Å/arcsec², COVER extension),
+  air→vacuum on, min coverage 0.9; F438W skipped (COVFRAC 0.09). Checks: `scripts/02_check_muse_synth.py`.
+- How to rerun: from the repo root on scicomp2 (env `sscales`, `pip install -r requirements.txt` and
+  `pip install -e . --no-deps`), in tmux: `00_inspect_muse_cube.py ngc0253`, then
+  `01_muse_synth_hst_images.py ngc0253 --readers 4 --dry-run`, then without `--dry-run` (`--resume` after an
+  interruption), with `OMP_NUM_THREADS=8`.

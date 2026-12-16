@@ -15,6 +15,11 @@ Method choices, data versions and why. Newest first. Format: `YYYY-MM-DD: decisi
   [NII]/Hα map)? The sSCALES galaxies are close and large on the sky, so radial [NII]/Hα gradients matter more.
 - **Filter edge / velocity**: all four have low systemic velocities, but NGC 253 and M83 have large rotation
   amplitudes. Check the narrow-band throughput at Hα and [NII]6583 across each velocity field.
+  First numbers (2026-12-16, T/T_max at Hα for v = 143 / 243 / 343 km/s; NGC 253 v_sys ≈ 243 km/s, to be
+  referenced): WFC3 F656N 0.94 / 0.67 / 0.15; WFC3 F658N 0.02 / 0.16 / 0.58 (and [NII]6583 at 0.99);
+  ACS F658N 0.99 at all three; WFC3 F657N 0.97–0.98. So for NGC 253 a WFC3 F656N or F658N image would have a
+  strongly velocity-dependent Hα response across the disk, which one global [NII] factor cannot fix. ACS
+  F658N or WFC3 F657N would not. Which one exists decides the method.
 - **θ_HST**: 0.07″ (code) or 0.1″ (paper)?
 - **Proprietary data**: are the sSCALES HST/MUSE data proprietary? Treat them as such until confirmed.
 
