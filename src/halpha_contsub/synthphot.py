@@ -168,41 +168,130 @@ def read_slab(info: CubeInfo, k0: int, k1: int) -> np.ndarray:
     return buf.view(info.dtype.newbyteorder("=")).reshape(k1 - k0, info.npix)
 
 
-def accumulate_slab(slab, Wb, acc, wfin, pix_chunk=1 << 20):
+class GapFill:
+    """Fill NaN channels inside a fixed wavelength gap with a straight line between two side windows.
+
+    Meant for the MUSE AO laser notch (NaD, ~5760-6050 A), which blanks a block of channels in AO pointings.
+    Everything stays linear in the data, so it is accumulated in the same pass:
+      - per spaxel: sum, count and mean wavelength of finite data in a window below and above the gap;
+      - per filter touching the gap: the filter weight of NaN gap channels, and that weight times λ.
+    At the end the missing part of each filter integral is Σ_missing w_k (a + b λ_k), with the line (a, b)
+    through the two window means. Only NaN channels inside the gap are filled; real data are never replaced,
+    and NaNs elsewhere are still handled by renormalisation.
+    """
+
+    ARRAYS = ("wmiss", "wlmiss", "sL", "nL", "lL", "sR", "nR", "lR")
+
+    def __init__(self, wave, W, gap=(5750.0, 6060.0), window=100.0, min_window_frac=0.5):
+        self.wave = np.asarray(wave, float)        # cube grid as in the header (air for MUSE)
+        self.gap, self.window = (float(gap[0]), float(gap[1])), float(window)
+        lo, hi = self.gap
+        self.lam_c = 0.5 * (lo + hi)               # centre λ, keeps float32 products well conditioned
+        self.kg = np.flatnonzero((self.wave >= lo) & (self.wave <= hi))
+        self.kL = np.flatnonzero((self.wave >= lo - window) & (self.wave < lo))
+        self.kR = np.flatnonzero((self.wave > hi) & (self.wave <= hi + window))
+        if not (len(self.kg) and len(self.kL) and len(self.kR)):
+            raise ValueError(f"gap {gap} +- {window} A not inside the cube's wavelength range")
+        self.filters = np.flatnonzero(W[:, self.kg].sum(axis=1) > 0)
+        self.Wg = W[np.ix_(self.filters, self.kg)]
+        self.min_n = (min_window_frac * len(self.kL), min_window_frac * len(self.kR))
+
+    def describe(self) -> dict:
+        return {"gap": self.gap, "window": self.window}
+
+    def allocate(self, npix):
+        ng = len(self.filters)
+        self.wmiss, self.wlmiss = np.zeros((ng, npix)), np.zeros((ng, npix))
+        for k in ("sL", "nL", "lL", "sR", "nR", "lR"):
+            setattr(self, k, np.zeros(npix))
+
+    def state(self) -> dict:
+        return {f"gap_{k}": getattr(self, k) for k in self.ARRAYS}
+
+    def load(self, ck):
+        for k in self.ARRAYS:
+            getattr(self, k)[:] = ck[f"gap_{k}"]
+
+    def accumulate(self, sub, fin, k0, p0, p1):
+        """sub: NaN-zeroed slab chunk (slices k0.., pixels p0:p1); fin: its isfinite mask."""
+        k1 = k0 + sub.shape[0]
+        for kk, s_, n_, l_ in ((self.kL, self.sL, self.nL, self.lL), (self.kR, self.sR, self.nR, self.lR)):
+            k = kk[(kk >= k0) & (kk < k1)]
+            if len(k):
+                f = fin[k - k0].astype(np.float32)
+                s_[p0:p1] += sub[k - k0].sum(axis=0, dtype=np.float64)
+                n_[p0:p1] += f.sum(axis=0, dtype=np.float64)
+                l_[p0:p1] += (self.wave[k] - self.lam_c).astype(np.float32) @ f
+        sel = (self.kg >= k0) & (self.kg < k1)
+        if sel.any():
+            k = self.kg[sel]
+            miss = (~fin[k - k0]).astype(np.float32)
+            wg = self.Wg[:, sel]
+            self.wmiss[:, p0:p1] += wg.astype(np.float32) @ miss
+            self.wlmiss[:, p0:p1] += (wg * (self.wave[k] - self.lam_c)).astype(np.float32) @ miss
+
+    def apply(self, acc, wfin):
+        """Add the filled flux and weight to acc/wfin (n_filters, npix) in place; returns the filled weight."""
+        filled = np.zeros_like(wfin)
+        ok = (self.nL >= self.min_n[0]) & (self.nR >= self.min_n[1])
+        with np.errstate(invalid="ignore", divide="ignore"):
+            fl, fr = self.sL / self.nL, self.sR / self.nR
+            ll, lr = self.lL / self.nL, self.lR / self.nR
+            slope = (fr - fl) / (lr - ll)
+        ok &= np.isfinite(slope)
+        for j, f in enumerate(self.filters):
+            wm, wl = self.wmiss[j], self.wlmiss[j]
+            add = fl * wm + slope * (wl - ll * wm)
+            acc[f, ok] += add[ok]
+            wfin[f, ok] += wm[ok]
+            filled[f, ok] = wm[ok]
+        return filled
+
+
+def accumulate_slab(slab, Wb, acc, wfin, pix_chunk=1 << 20, gapfill=None, k0=0):
     """acc += Wb @ slab (NaN → 0), wfin += Wb @ isfinite(slab), in spatial chunks to bound memory.
 
-    slab is modified in place (NaNs zeroed).
+    slab is modified in place (NaNs zeroed). gapfill (GapFill) collects its sums from the same chunks.
     """
     Wb32 = Wb.astype(np.float32)
     npix = slab.shape[1]
     for p0 in range(0, npix, pix_chunk):
-        sub = slab[:, p0:p0 + pix_chunk]
+        p1 = min(p0 + pix_chunk, npix)
+        sub = slab[:, p0:p1]
         fin = np.isfinite(sub)
         sub[~fin] = 0.0
-        acc[:, p0:p0 + pix_chunk] += Wb32 @ sub
-        wfin[:, p0:p0 + pix_chunk] += Wb32 @ fin.astype(np.float32)
+        acc[:, p0:p1] += Wb32 @ sub
+        wfin[:, p0:p1] += Wb32 @ fin.astype(np.float32)
+        if gapfill is not None:
+            gapfill.accumulate(sub, fin, k0, p0, p1)
 
 
-def _fingerprint(info: CubeInfo, fw: FilterWeights) -> str:
+def _fingerprint(info: CubeInfo, fw: FilterWeights, gapfill=None) -> str:
     return json.dumps({"cube": info.path.name, "size": info.path.stat().st_size, "shape": list(info.shape),
-                       "filters": fw.names, "vacuum": fw.vacuum})
+                       "filters": fw.names, "vacuum": fw.vacuum,
+                       "gapfill": gapfill.describe() if gapfill else None})
 
 
 def stream_filter_images(info: CubeInfo, fw: FilterWeights, block=256, readers=1, checkpoint=None,
-                         checkpoint_every=4, resume=False, pix_chunk=1 << 20, stop_after=None):
-    """One pass over the cube. Returns (acc, wfin), each (n_filters, ny, nx) float64.
+                         checkpoint_every=4, resume=False, pix_chunk=1 << 20, stop_after=None, gapfill=None):
+    """One pass over the cube. Returns (acc, wfin, filled), each (n_filters, ny, nx) float64.
+
+    filled is the filter weight added by gapfill (zeros if gapfill is None); acc and wfin include it.
 
     block      slices per slab (one sequential read each).
     readers    concurrent reader threads; up to readers slabs are prefetched while one is being summed.
     checkpoint path of an .npz written every checkpoint_every slabs (atomic replace) and on stop.
     resume     continue from checkpoint if it matches this cube and filter set.
     stop_after stop after this many slabs (for tests); returns None.
+    gapfill    GapFill to interpolate across a fixed gap (e.g. the AO notch), or None.
     """
     nf, (nz, ny, nx), npix = len(fw.curves), info.shape, info.npix
     kmin, kmax = fw.k_range
     acc = np.zeros((nf, npix))
     wfin = np.zeros((nf, npix))
-    fp = _fingerprint(info, fw)
+    if gapfill is not None:
+        gapfill.allocate(npix)
+    fp = _fingerprint(info, fw, gapfill)
     k_start = kmin
     if checkpoint is not None:
         checkpoint = Path(checkpoint)
@@ -211,6 +300,8 @@ def stream_filter_images(info: CubeInfo, fw: FilterWeights, block=256, readers=1
             if str(ck["fingerprint"]) != fp:
                 raise ValueError(f"checkpoint {checkpoint} is for a different cube or filter set")
             acc[:], wfin[:] = ck["acc"], ck["wfin"]
+            if gapfill is not None:
+                gapfill.load(ck)
             k_start = int(ck["next_k"])
         log.info("resuming from slice %d (checkpoint %s)", k_start, checkpoint)
 
@@ -223,7 +314,8 @@ def stream_filter_images(info: CubeInfo, fw: FilterWeights, block=256, readers=1
         if checkpoint is None:
             return
         tmp = checkpoint.with_name(checkpoint.stem + ".tmp.npz")
-        np.savez(tmp, acc=acc, wfin=wfin, next_k=next_k, fingerprint=fp)
+        np.savez(tmp, acc=acc, wfin=wfin, next_k=next_k, fingerprint=fp,
+                 **(gapfill.state() if gapfill is not None else {}))
         os.replace(tmp, checkpoint)
 
     t0, done_gb = time.time(), 0.0
@@ -241,7 +333,7 @@ def stream_filter_images(info: CubeInfo, fw: FilterWeights, block=256, readers=1
             nxt = next(it, None)          # keep the pipeline full while this slab is summed
             if nxt is not None:
                 queue.append((nxt, pool.submit(read_slab, info, *nxt)))
-            accumulate_slab(slab, fw.W[:, k0:k1], acc, wfin, pix_chunk)
+            accumulate_slab(slab, fw.W[:, k0:k1], acc, wfin, pix_chunk, gapfill, k0)
             del slab
             n_done += 1
             done_gb += (k1 - k0) * info.slice_bytes / 1e9
@@ -258,7 +350,10 @@ def stream_filter_images(info: CubeInfo, fw: FilterWeights, block=256, readers=1
             if n_done % checkpoint_every == 0 and queue:
                 save(k1)
     save(kmax)
-    return acc.reshape(nf, ny, nx), wfin.reshape(nf, ny, nx)
+    filled = gapfill.apply(acc, wfin) if gapfill is not None else np.zeros_like(wfin)
+    if gapfill is not None:
+        log.info("gap fill %s A: filled weight > 0 in %d spaxel-filter pairs", gapfill.gap, (filled > 0).sum())
+    return acc.reshape(nf, ny, nx), wfin.reshape(nf, ny, nx), filled.reshape(nf, ny, nx)
 
 
 # --------------------------------------------------------------------------------------------- output
@@ -277,7 +372,7 @@ def to_jy_per_pixel(pixarea, pivot_aa) -> float:
 
 
 def write_filter_image(path, image, cover, info: CubeInfo, fw: FilterWeights, i: int, pixarea, min_cov,
-                       target=None, extra=None):
+                       target=None, extra=None, filled=None, gapfill=None):
     c = fw.curves[i]
     hdr = celestial_wcs(info.header).to_header()
     hdr["BUNIT"] = (BUNIT, "per arcsec2")
@@ -298,10 +393,18 @@ def write_filter_image(path, image, cover, info: CubeInfo, fw: FilterWeights, i:
     hdr["HISTORY"] = "MUSE synthetic HST image (halpha_contsub.synthphot):"
     hdr["HISTORY"] = "photon-weighted mean f_lambda through the filter curve;"
     hdr["HISTORY"] = "NaN voxels excluded, weights renormalised per spaxel."
+    if gapfill is not None:
+        hdr["FILLGAP"] = (f"{gapfill.gap[0]:.0f}-{gapfill.gap[1]:.0f}", "[A, cube frame] NaN gap filled linearly")
+        hdr["FILLWIN"] = (gapfill.window, "[A] side windows for the gap fill")
     for k, v in (extra or {}).items():
         hdr[k] = v
     hcov = celestial_wcs(info.header).to_header()
-    hcov["BUNIT"] = ("", "filter weight with finite data")
-    hdul = fits.HDUList([fits.PrimaryHDU(image, hdr), fits.ImageHDU(cover, hcov, name="COVER")])
+    hcov["BUNIT"] = ("", "filter weight with data (incl. filled)")
+    hdus = [fits.PrimaryHDU(image, hdr), fits.ImageHDU(cover, hcov, name="COVER")]
+    if filled is not None:
+        hfil = hcov.copy()
+        hfil["BUNIT"] = ("", "filter weight filled across the gap")
+        hdus.append(fits.ImageHDU(np.asarray(filled, np.float32), hfil, name="FILLED"))
+    hdul = fits.HDUList(hdus)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     hdul.writeto(path, overwrite=True)

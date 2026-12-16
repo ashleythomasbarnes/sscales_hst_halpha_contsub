@@ -14,7 +14,7 @@ import time
 
 from halpha_contsub.config import data_path, hst_filters_dir, products_dir
 from halpha_contsub.filters import pivot, read_curves
-from halpha_contsub.synthphot import (cube_wavelengths, filter_weights, finalize, is_air, open_cube_info,
+from halpha_contsub.synthphot import (GapFill, cube_wavelengths, filter_weights, finalize, is_air, open_cube_info,
                                       pixel_area_arcsec2, stream_filter_images, write_filter_image)
 
 
@@ -27,6 +27,10 @@ def main():
     ap.add_argument("--readers", type=int, default=1, help="concurrent reader threads")
     ap.add_argument("--min-cov", type=float, default=0.9, help="NaN where spectral coverage is below this")
     ap.add_argument("--min-covfrac", type=float, default=0.5, help="skip filters with less of ∫T inside the cube")
+    ap.add_argument("--fill-gap", type=float, nargs=2, default=[5750.0, 6060.0], metavar=("LO", "HI"),
+                    help="fill NaN channels in this air-wavelength gap (AO notch) by a straight line")
+    ap.add_argument("--fill-window", type=float, default=100.0, help="width (A) of the windows either side")
+    ap.add_argument("--no-fill-gap", action="store_true", help="no gap fill (renormalise only, as before)")
     ap.add_argument("--no-vacuum", action="store_true", help="apply curves on the air grid (PHANGS behaviour)")
     ap.add_argument("--checkpoint-every", type=int, default=4, help="slabs between checkpoints")
     ap.add_argument("--resume", action="store_true", help="continue from the checkpoint")
@@ -46,7 +50,8 @@ def main():
                         to_vacuum=not a.no_vacuum, min_covfrac=a.min_covfrac)
     pixarea = pixel_area_arcsec2(info.header)
     nf = len(fw.curves)
-    acc_gb = 2 * nf * info.npix * 8 / 1e9
+    gap = None if a.no_fill_gap else GapFill(wave, fw.W, a.fill_gap, a.fill_window)
+    acc_gb = (2 * nf + (2 * len(gap.filters) + 6 if gap else 0)) * info.npix * 8 / 1e9
     block = a.block or max(1, int((a.max_mem - acc_gb - 2) * 1e9 / ((a.readers + 1) * info.slice_bytes)))
     kmin, kmax = fw.k_range
 
@@ -55,6 +60,9 @@ def main():
              "vacuum" if fw.vacuum else "as is", pixarea)
     for c, f, p in zip(fw.curves, fw.covfrac, fw.pivot):
         log.info("  %-18s COVFRAC %.3f  PHOTPLAM %.1f A  PIVCOV %.1f A", c.name, f, pivot(c.wave, c.thru), p)
+    if gap:
+        log.info("gap fill: NaN channels in %.0f-%.0f A (cube frame) filled linearly from %.0f A windows; "
+                 "filters touching the gap: %s", *gap.gap, gap.window, ", ".join(fw.names[i] for i in gap.filters))
     for name, f in fw.skipped:
         log.info("  %-18s skipped (COVFRAC %.3f < %.2f)", name, f, a.min_covfrac)
     log.info("slices %d-%d, %.1f GB to read; block %d slices (%.1f GB), %d reader(s), accumulators %.1f GB, "
@@ -66,12 +74,13 @@ def main():
 
     t0 = time.time()
     ck = out / f"{a.galaxy}_muse_synth_checkpoint.npz"
-    acc, wfin = stream_filter_images(info, fw, block=block, readers=a.readers, checkpoint=ck,
-                                     checkpoint_every=a.checkpoint_every, resume=a.resume)
+    acc, wfin, filled = stream_filter_images(info, fw, block=block, readers=a.readers, checkpoint=ck,
+                                             checkpoint_every=a.checkpoint_every, resume=a.resume, gapfill=gap)
     for i, c in enumerate(fw.curves):
         img, cov = finalize(acc[i], wfin[i], pixarea, a.min_cov)
         path = out / f"{a.galaxy}_muse_{c.name}.fits"
-        write_filter_image(path, img, cov, info, fw, i, pixarea, a.min_cov)
+        write_filter_image(path, img, cov, info, fw, i, pixarea, a.min_cov,
+                           filled=filled[i] if gap and i in gap.filters else None, gapfill=gap)
         log.info("wrote %s", path)
     ck.unlink(missing_ok=True)      # ~2.7 GB; only needed to resume an unfinished pass
     log.info("done in %.1f min", (time.time() - t0) / 60)

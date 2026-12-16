@@ -21,6 +21,9 @@
   4 readers alone), 30 slabs of 129 slices, peak ~30 GB. 16 filters written to
   `products/muse_synth/ngc0253_muse_<CAMERA>_<FILTER>.fits` (1e-20 erg/s/cm²/Å/arcsec², COVER extension),
   air→vacuum on, min coverage 0.9; F438W skipped (COVFRAC 0.09). Checks: `scripts/02_check_muse_synth.py`.
+- 2026-12-16: the first run left F555W (ACS and WFC3) and ACS F550M NaN over the central AO pointing: its spectra
+  are NaN at 5756–6045 Å (laser notch), WFC3 F555W coverage 0.874 < 0.9. Fixed by the linear gap fill
+  (see `docs/decisions.md`); **rerun needed** (same command, gap fill is on by default).
 - How to rerun: from the repo root on scicomp2 (env `sscales`, `pip install -r requirements.txt` and
   `pip install -e . --no-deps`), in tmux: `00_inspect_muse_cube.py ngc0253`, then
   `01_muse_synth_hst_images.py ngc0253 --readers 4 --dry-run`, then without `--dry-run` (`--resume` after an

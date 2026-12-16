@@ -25,6 +25,16 @@ Method choices, data versions and why. Newest first. Format: `YYYY-MM-DD: decisi
 
 ## Log
 
+- 2026-12-16: fill the MUSE AO laser notch in the synthetic images by a straight line (`GapFill`, on by default:
+  `--fill-gap 5750 6060`, 100 Å side windows; `--no-fill-gap` to switch off). Why: the NGC 253 mosaic has a
+  central pointing (~121 k spaxels) taken with AO, so its spectra are NaN at 5756–6045 Å (checked on spaxel
+  3152, 819). That leaves WFC3 F555W at 0.874 coverage and both F555W and ACS F550M below the 0.9 cut, so they
+  were NaN in the middle of the galaxy. Renormalising over the gap instead (lower `--min-cov`) would be off by
+  1–4% for f_λ ∝ λ^β with |β| ≤ 2–3 (ACS F555W up to 5%), enough to leave a step at the pointing edge. A linear
+  fill is off by <0.1% for the same spectra. It is done in the same pass: only NaN channels inside the gap are
+  filled, real data are never replaced, and NaNs elsewhere are still renormalised. A `FILLED` extension records
+  the filter weight filled per pixel; `FILLGAP`/`FILLWIN` go in the header. Missing NaD absorption in the gap
+  biases F555W by <0.3% (5 Å EW).
 - 2026-12-16: MUSE synthetic HST images (`halpha_contsub.synthphot`, `scripts/01_muse_synth_hst_images.py`).
   - One sequential pass over the cube's DATA extension in slabs of whole wavelength slices, all filters
     summed at once. Why: the NGC 253 cube is 340 GB, so the PHANGS scripts (full load, column loop, one pass per
