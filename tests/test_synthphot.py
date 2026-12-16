@@ -160,3 +160,17 @@ def test_output_file(cube, tmp_path):
         assert h[0].header["NAXIS"] == 2 and h[0].header["FILTER"] == "F658N"
         assert h[0].header["CAMERA"] == "WFC3_UVIS2" and h[0].header["AIRVAC"] == "vacuum"
         assert h["COVER"].data.shape == img.shape
+
+
+def test_pivot_keywords(cube, tmp_path):
+    info = open_cube_info(cube[0])
+    fw = filter_weights(read_curves(FILT, ["WFC3_UVIS2_F555W"]), cube_wavelengths(info.header))
+    acc, wfin = stream_filter_images(info, fw)
+    pixarea = pixel_area_arcsec2(info.header)
+    img, cov = finalize(acc[0], wfin[0], pixarea)
+    path = tmp_path / "f555w.fits"
+    write_filter_image(path, img, cov, info, fw, 0, pixarea, 0.9)
+    h = fits.getheader(path)
+    assert np.isclose(h["PHOTPLAM"], 5307.9, atol=0.5)       # full-curve pivot (WFC3 IHB: 5308.4 for UVIS1)
+    assert h["PIVCOV"] > h["PHOTPLAM"] + 50                  # blue wing below 4600 A lost
+    assert h["COVFRAC"] < 0.95

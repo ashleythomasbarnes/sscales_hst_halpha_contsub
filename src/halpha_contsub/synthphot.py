@@ -284,11 +284,11 @@ def write_filter_image(path, image, cover, info: CubeInfo, fw: FilterWeights, i:
     hdr["TARGNAME"] = target or info.primary.get("OBJECT", "")
     hdr["CAMERA"] = c.camera
     hdr["FILTER"] = c.filter
-    hdr["PHOTPLAM"] = (float(fw.pivot[i]), "[A] pivot, covered curve")
-    hdr["PIVFULL"] = (pivot(c.wave, c.thru), "[A] pivot, full curve")
+    hdr["PHOTPLAM"] = (pivot(c.wave, c.thru), "[A] pivot, full curve (as HST)")
+    hdr["PIVCOV"] = (float(fw.pivot[i]), "[A] pivot, part inside cube")
     hdr["COVFRAC"] = (float(fw.covfrac[i]), "frac of int T dlam in cube")
     hdr["PIXAREA"] = (pixarea, "[arcsec2] pixel area")
-    hdr["TOJYPIX"] = (to_jy_per_pixel(pixarea, fw.pivot[i]), "image x this = Jy/pixel")
+    hdr["TOJYPIX"] = (to_jy_per_pixel(pixarea, fw.pivot[i]), "x image = Jy/pix (at PIVCOV)")
     hdr["AIRVAC"] = ("vacuum" if fw.vacuum else ("air" if is_air(info.header) else "vacuum"),
                      "frame curves applied in")
     hdr["MINCOV"] = (min_cov, "NaN below this coverage")

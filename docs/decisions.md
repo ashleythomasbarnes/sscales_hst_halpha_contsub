@@ -32,8 +32,12 @@ Method choices, data versions and why. Newest first. Format: `YYYY-MM-DD: decisi
     spectra with gaps low.
   - Weights are normalised over the part of each curve inside the cube (flat-spectrum assumption beyond it, as
     PHANGS). `COVFRAC` records the fraction; curves below 0.5 are skipped (F438W). `PHOTPLAM` is the pivot of
-    the covered curve, `PIVFULL` of the full one (they differ by ~70 Å for WFC3 F555W,
-    which loses 7% of its throughput below 4600 Å).
+    the full curve, as on HST images, so downstream steps use the same pivot for HST and MUSE. `PIVCOV` is the
+    pivot of the covered part (~70 Å bluer for WFC3 F555W) and is what `TOJYPIX` uses.
+  - Truncated broad bands are not extrapolated. The synthetic/HST ratio is 0.96–1.01 for WFC3 F555W and
+    0.99–1.02 for F814W (f_λ ∝ λ^β, β = −3…+1); ACS F555W is unaffected. Why: the anchor applies only the
+    offset, so a scale mismatch goes into the discarded slope, and the red edge (telluric bands, sky residuals)
+    is too poor to extrapolate from. Revisit if NGC 253's continuum is WFC3 F555W.
   - The air-wavelength cube grid is converted to vacuum before applying the curves. Why: about 1.8 Å at Hα,
     about 10% of the F656N width. The curves are in vacuum: SVO derives them with stsynphot from the STScI
     throughput files (VOTable comment for WFC3/UVIS: Oct 2020 calibration, Bajaj+20, Calamida+21). The WFC3

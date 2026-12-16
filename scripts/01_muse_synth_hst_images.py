@@ -13,7 +13,7 @@ import sys
 import time
 
 from halpha_contsub.config import data_path, hst_filters_dir, products_dir
-from halpha_contsub.filters import read_curves
+from halpha_contsub.filters import pivot, read_curves
 from halpha_contsub.synthphot import (cube_wavelengths, filter_weights, finalize, is_air, open_cube_info,
                                       pixel_area_arcsec2, stream_filter_images, write_filter_image)
 
@@ -54,7 +54,7 @@ def main():
              "air" if is_air(info.header) else "vacuum", wave[0], wave[-1],
              "vacuum" if fw.vacuum else "as is", pixarea)
     for c, f, p in zip(fw.curves, fw.covfrac, fw.pivot):
-        log.info("  %-18s COVFRAC %.3f  pivot %.1f A", c.name, f, p)
+        log.info("  %-18s COVFRAC %.3f  PHOTPLAM %.1f A  PIVCOV %.1f A", c.name, f, pivot(c.wave, c.thru), p)
     for name, f in fw.skipped:
         log.info("  %-18s skipped (COVFRAC %.3f < %.2f)", name, f, a.min_covfrac)
     log.info("slices %d-%d, %.1f GB to read; block %d slices (%.1f GB), %d reader(s), accumulators %.1f GB, "
