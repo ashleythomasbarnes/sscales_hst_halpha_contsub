@@ -1,5 +1,6 @@
-# data and outputs
-data/
+# data and outputs (filter curves are public and tracked)
+data/*
+!data/hst_filters/
 figures/
 products/*
 !products/.gitkeep

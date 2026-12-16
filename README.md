@@ -34,8 +34,9 @@ sscales_hst_halpha_contsub/
 ├── galaxies/<ngcNNNN>/     per-galaxy README (data, run log, fit results)
 ├── docs/                   method.md, decisions.md
 ├── notebooks/              exploration only
+├── data/hst_filters/       HST total-throughput curves from SVO (tracked; see its README)
 ├── products/               output maps (git-ignored)
-└── figures/  data/         generated / local (git-ignored)
+└── figures/                generated (git-ignored); rest of data/ is local and git-ignored
 ```
 
 ## Setup
