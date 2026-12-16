@@ -9,15 +9,18 @@ They are used to build MUSE synthetic images through the same HST bandpasses, an
 All curves come from the SVO Filter Profile Service, which serves the STScI (synphot) throughputs, e.g.
 <https://svo2.cab.inta-csic.es/theory/fps/index.php?id=HST/WFC3_UVIS1.F656N>. Replace the `id=` with the
 file name minus `HST_` and `.dat` (`HST/ACS_WFC.F658N`, `HST/WFC3_UVIS2.F814W`, ...) to get any other one.
-The retrieval dates are not recorded (file dates range from late 2023 to 2026); re-download if the STScI
-calibration is updated.
+SVO derives the curves with stsynphot from the STScI throughput files; for WFC3/UVIS its VOTable cites the
+Oct 2020 photometric calibration (Bajaj et al. 2020, Calamida et al. 2021). The retrieval dates are not
+recorded (file dates range from late 2023 to 2026); re-download if the STScI calibration is updated.
 
 ## Format
 
 - One file per camera/chip and filter: `HST_<camera>.<filter>.dat`, where camera is `ACS_WFC`,
   `WFC3_UVIS1` or `WFC3_UVIS2`.
 - Plain ASCII, two whitespace-separated columns, no header:
-  1. wavelength in Å,
+  1. wavelength in Å, **vacuum**. WFC3 IHB §6.5 and App. A.2.1: lab scans in air, converted to vacuum; stsynphot
+     and the ETC assume vacuum. The ACS handbook doesn't say, but the curves are from the same stsynphot
+     system. MUSE cubes are in air (`CTYPE3='AWAV'`), so convert before applying a curve.
   2. total system throughput, dimensionless (filter × OTA × detector QE; not the filter transmission alone).
 - Readable with `synphot.SpectralElement.from_file(path)` (as the PHANGS pipeline does) or
   `numpy.loadtxt(path, unpack=True)`.

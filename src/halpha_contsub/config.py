@@ -36,3 +36,12 @@ def products_dir(galaxy: str) -> Path:
 def data_path(galaxy: str, instrument: str, key: str) -> Path:
     """Absolute path to an input file, e.g. data_path("ngc0253", "muse", "cube")."""
     return galaxy_dir(galaxy) / load_paths()[galaxy][instrument][key]
+
+
+def hst_filters_dir() -> Path:
+    """Folder of HST filter throughput curves (default: the repo's data/hst_filters)."""
+    try:
+        p = load_paths().get("hst_filters", "data/hst_filters")
+    except FileNotFoundError:
+        p = "data/hst_filters"
+    return _resolve(p)

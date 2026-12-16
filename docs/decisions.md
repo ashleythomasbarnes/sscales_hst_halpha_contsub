@@ -20,6 +20,31 @@ Method choices, data versions and why. Newest first. Format: `YYYY-MM-DD: decisi
 
 ## Log
 
+- 2026-12-16: MUSE synthetic HST images (`halpha_contsub.synthphot`, `scripts/01_muse_synth_hst_images.py`).
+  - One sequential pass over the cube's DATA extension in slabs of whole wavelength slices, all filters
+    summed at once. Why: the NGC 253 cube is 340 GB, so the PHANGS scripts (full load, column loop, one pass per
+    filter) don't scale.
+  - Output is the photon-weighted mean f_λ (HST PHOTFLAM definition) in 1e-20 erg/s/cm²/Å/arcsec², not Jy per
+    pixel as in PHANGS. Why: surface brightness compares directly with HST after smoothing/reprojecting, and
+    matches the downstream units. `TOJYPIX` in the header converts back for the PHANGS comparison.
+  - NaN voxels are left out and the filter weights renormalised per spaxel, with the coverage saved as a
+    `COVER` extension. Spaxels below 90% coverage are NaN. Why: PHANGS turned NaN into 0, which biases
+    spectra with gaps low.
+  - Weights are normalised over the part of each curve inside the cube (flat-spectrum assumption beyond it, as
+    PHANGS). `COVFRAC` records the fraction; curves below 0.5 are skipped (F438W). `PHOTPLAM` is the pivot of
+    the covered curve, `PIVFULL` of the full one (they differ by ~70 Å for WFC3 F555W,
+    which loses 7% of its throughput below 4600 Å).
+  - The air-wavelength cube grid is converted to vacuum before applying the curves. Why: about 1.8 Å at Hα,
+    about 10% of the F656N width. The curves are in vacuum: SVO derives them with stsynphot from the STScI
+    throughput files (VOTable comment for WFC3/UVIS: Oct 2020 calibration, Bajaj+20, Calamida+21). The WFC3
+    handbook (IHB §6.5, App. A.2.1) says the lab scans were done in air and converted to vacuum. It also says
+    stsynphot and the ETC assume vacuum for UVIS and IR. The ACS handbook says nothing explicit. ACS curves come
+    from the same stsynphot system, so they are taken as vacuum too (less certain). `--no-vacuum` reproduces
+    PHANGS.
+  - Residual: lab scans were at 20°C, filters run at 0°C on orbit; WFC3 IHB §6.5 gives shifts of ≤1.4 Å
+    (worst case), not corrected here.
+  - No error maps from STAT for now (user's choice); adding them would double the data read.
+
 - 2026-12-16: one folder per galaxy, `data/ngcNNNN/`, holds the README (tracked), `hst/` and `muse/` inputs and
   `products/` outputs (git-ignored); `galaxies/` and `products/` are gone. `data_root` defaults to the repo's
   `data/`. MUSE files keep their ESO `ADP.*` names and are mapped in `config/paths.yaml`. HST filter curves
