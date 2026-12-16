@@ -22,8 +22,8 @@ NGC 7793, following Chandar et al. 2025 (PHANGS-HST-Hα).
   `config/galaxies.yaml`, each with a reference.
 - Every fit (background offsets, [NII] slope) is saved as a table and logged in the galaxy's README with the
   date and inputs, so numbers can be compared with Chandar+25 Table 4.
-- Outputs go to `products/<galaxy>/`, named `<galaxy>_hst_ha_v<N>.fits` (+ `_err`). Bump the version when the
-  method changes, and log why in `docs/decisions.md`.
+- Outputs go to `data/<galaxy>/products/` (git-ignored), named `<galaxy>_hst_ha_v<N>.fits` (+ `_err`). Bump
+  the version when the method changes, and log why in `docs/decisions.md`.
 - Figures go to `figures/` (git-ignored); paper figures come from scripts, not notebooks.
 
 ## Environment
@@ -31,13 +31,18 @@ NGC 7793, following Chandar et al. 2025 (PHANGS-HST-Hα).
 - No dedicated conda env yet. The tests run in `sscales-bubbles`:
   `PYTHONPATH=src /opt/homebrew/Caskroom/miniforge/base/envs/sscales-bubbles/bin/python -m pytest -q`.
   The PHANGS pipeline runs in the `astro` env (needs synphot, extinction, radio_beam, deepCR).
-- Galaxy directories are `galaxies/ngcNNNN` (zero-padded, as in PHANGS and `../bubbles`).
+- Galaxy directories are `data/ngcNNNN/` (zero-padded, as in PHANGS and `../bubbles`): `README.md` (tracked),
+  `hst/` and `muse/` inputs, `products/` outputs (all git-ignored). Use `config.galaxy_dir` / `products_dir`.
 
 ## Data
 
-- Not in the repo. Shared data root: `~/Library/CloudStorage/Dropbox/Data/Extragalactic/<gal>/` (`hst/`,
-  `muse/`, outputs in `hst_contsub/` for the PHANGS run). PHANGS galaxies there (e.g. `ngc628c`) are worked
-  examples of the expected layout.
+- Not in git, except the galaxy READMEs and `data/hst_filters/`. Each machine keeps the data under the repo's
+  `data/` (the default `data_root`) or points `data_root` in `config/paths.yaml` elsewhere. Main runs are on
+  the server (`/nfs/home/abarnes/SSCALES/sscales_hst_halpha_contsub/data/`).
+- Keep archive file names as downloaded (MUSE `ADP.*`) and map them in `config/paths.yaml`; note what each
+  file is in the galaxy README.
+- The PHANGS run's layout (`~/Library/CloudStorage/Dropbox/Data/Extragalactic/<gal>/`, outputs in
+  `hst_contsub/`, e.g. `ngc628c`) is a worked example for the regression tests.
 - Treat sSCALES data as proprietary: nothing goes to external services.
 
 ## Working with me

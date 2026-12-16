@@ -31,12 +31,13 @@ sscales_hst_halpha_contsub/
 ├── src/halpha_contsub/     library (contsub.py: Eqs. 2–5 + errors; config.py)
 ├── tests/                  pytest
 ├── scripts/                pipeline steps, numbered in run order
-├── galaxies/<ngcNNNN>/     per-galaxy README (data, run log, fit results)
 ├── docs/                   method.md, decisions.md
 ├── notebooks/              exploration only
-├── data/hst_filters/       HST total-throughput curves from SVO (tracked; see its README)
-├── products/               output maps (git-ignored)
-└── figures/                generated (git-ignored); rest of data/ is local and git-ignored
+├── data/
+│   ├── hst_filters/        HST total-throughput curves from SVO (tracked; see its README)
+│   └── <ngcNNNN>/          README.md (tracked: data, run log, fit results);
+│                           hst/, muse/ inputs and products/ outputs (git-ignored)
+└── figures/                generated (git-ignored)
 ```
 
 ## Setup

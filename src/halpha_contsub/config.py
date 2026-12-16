@@ -18,8 +18,21 @@ def load_galaxies() -> dict:
     return yaml.safe_load((CONFIG / "galaxies.yaml").read_text())
 
 
+def _resolve(p: str) -> Path:
+    path = Path(p).expanduser()
+    return path if path.is_absolute() else ROOT / path
+
+
+def galaxy_dir(galaxy: str) -> Path:
+    """<data_root>/<galaxy>/, e.g. galaxy_dir("ngc0253")."""
+    return _resolve(load_paths().get("data_root", "data")) / galaxy
+
+
+def products_dir(galaxy: str) -> Path:
+    """Output folder for a galaxy: <data_root>/<galaxy>/products/."""
+    return galaxy_dir(galaxy) / "products"
+
+
 def data_path(galaxy: str, instrument: str, key: str) -> Path:
-    """Absolute path to a data file, e.g. data_path("ngc0253", "hst", "narrow")."""
-    p = load_paths()
-    g = p[galaxy]
-    return Path(p["data_root"]) / g["dir"] / g[instrument][key]
+    """Absolute path to an input file, e.g. data_path("ngc0253", "muse", "cube")."""
+    return galaxy_dir(galaxy) / load_paths()[galaxy][instrument][key]

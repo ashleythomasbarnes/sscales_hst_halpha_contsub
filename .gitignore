@@ -1,9 +1,10 @@
-# data and outputs (filter curves are public and tracked)
+# data/: per-galaxy inputs and outputs stay local; only READMEs and the public filter curves are tracked
 data/*
 !data/hst_filters/
+!data/ngc*/
+data/ngc*/*
+!data/ngc*/README.md
 figures/
-products/*
-!products/.gitkeep
 *.fits
 *.fits.gz
 config/paths.yaml
@@ -17,7 +18,3 @@ __pycache__/
 
 # os
 .DS_Store
-
-# per-galaxy outputs
-galaxies/*/figures/
-galaxies/*/fits/

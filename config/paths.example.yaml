@@ -1,18 +1,19 @@
 # Copy to config/paths.yaml (git-ignored) and edit for this machine.
-# Per-galaxy files are relative to <data_root>/<galaxy dir>/ (hst/, muse/ subfolders).
-data_root: /path/to/Data/Extragalactic
+# data_root holds one folder per galaxy (ngcNNNN/ with hst/, muse/ inputs and products/ outputs).
+# Relative paths are resolved against the repo root; the default is the repo's own data/.
+data_root: data
 
-# Shared inputs (filter curves, sample table) used by the PHANGS pipeline.
-hst_filters: /path/to/data_misc/hst_filters
+# HST filter throughput curves (tracked in the repo; see data/hst_filters/README.md).
+hst_filters: data/hst_filters
 # Existing PHANGS-HST Halpha pipeline (Chandar+25): reference for regression checks only.
 phangs_pipeline: ~/Library/CloudStorage/Dropbox/GitHub/PHANGS/reduction_phangs_hst/hstha_pipeline/modules
 
+# Per-galaxy file names, relative to <data_root>/<galaxy>/. Keep archive names (e.g. ESO ADP.*) as downloaded.
 ngc0253:
-  dir: ngc253
   hst:
-    narrow: null      # e.g. hst/ngc253_<inst>_<filt>_exp_drc_sci.fits
+    narrow: null      # e.g. hst/<...>_<inst>_<filt>_drc_sci.fits
     broad1: null      # blue continuum (F555W or substitute)
     broad2: null      # red continuum (F814W or substitute)
   muse:
-    maps: muse/NGC0253_MAPS_Ha.fits   # Halpha only, not the full DAP MAPS
-    cube: null                         # needed for synthetic HST-filter images
+    cube: muse/ADP.2025-07-06T07:52:11.871.fits   # 340 GB: read memory-mapped / in chunks
+    maps: muse/ADP.2025-07-06T07:52:11.876.fits   # line maps, multi-extension
